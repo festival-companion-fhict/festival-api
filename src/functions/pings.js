@@ -1,5 +1,6 @@
 const { app } = require('@azure/functions');
 const { getPool, sql } = require('../db');
+const { haalGebruikerId, OngeldigeGebruikerFout } = require('../gebruiker');
 
 const MAX_PINGS = 1000;
 
@@ -78,6 +79,8 @@ app.http('pings', {
 
     try {
       const pool = await getPool(context);
+      // Ingelogd: gebruiker_id uit het token, die in de body telt dan niet.
+      const ingelogdId = await haalGebruikerId(request, pool);
       const zones = (
         await pool
           .request()
@@ -90,7 +93,7 @@ app.http('pings', {
         const lon = Number(p.lon.toFixed(6));
         const zone = vindZone(zones, lat, lon);
         return {
-          gebruiker_id: p.gebruiker_id ?? null,
+          gebruiker_id: ingelogdId ?? p.gebruiker_id ?? null,
           zone_id: zone ? zone.id : null,
           lat: lat.toFixed(6),
           lon: lon.toFixed(6),
@@ -118,6 +121,9 @@ app.http('pings', {
       }
       return { status: 201, jsonBody: { zone: rijen[0].zone_naam } };
     } catch (error) {
+      if (error instanceof OngeldigeGebruikerFout) {
+        return foutAntwoord(400, error.message);
+      }
       // 547 = foreign key-fout: gebruiker_id bestaat niet in dbo.gebruikers.
       const foutnummer = error.number ?? error.originalError?.info?.number;
       if (foutnummer === 547) {
