@@ -1,6 +1,7 @@
 const { app } = require('@azure/functions');
 const { getPool, sql } = require('../db');
 const { isPositiefId, foutAntwoord, DB_FOUT } = require('../meldingen');
+const { haalGebruikerId, OngeldigeGebruikerFout } = require('../gebruiker');
 
 const TYPES = ['AFVAL', 'TOILET', 'KAPOT', 'LEKKAGE', 'VERLOREN', 'OVERIG', 'MEDICAL', 'SECURITY'];const MAX_BESCHRIJVING = 500;
 
@@ -70,9 +71,11 @@ app.http('meldingenPost', {
 
     try {
       const pool = await getPool(context);
+      // Ingelogd: gebruiker_id uit het token, die in de body telt dan niet.
+      const ingelogdId = await haalGebruikerId(request, pool);
       const result = await pool
         .request()
-        .input('gebruiker_id', sql.Int, body.gebruiker_id ?? null)
+        .input('gebruiker_id', sql.Int, ingelogdId ?? body.gebruiker_id ?? null)
         .input('type', sql.NVarChar(50), body.type)
         .input('beschrijving', sql.NVarChar(500), beschrijving)
         .input('lat', sql.Decimal(9, 6), lat)
@@ -85,6 +88,9 @@ app.http('meldingenPost', {
 
       return { status: 201, jsonBody: { id: result.recordset[0].id } };
     } catch (error) {
+      if (error instanceof OngeldigeGebruikerFout) {
+        return foutAntwoord(400, error.message);
+      }
       // 547 = foreign key-fout: gebruiker_id bestaat niet in dbo.gebruikers.
       const foutnummer = error.number ?? error.originalError?.info?.number;
       if (foutnummer === 547) {
