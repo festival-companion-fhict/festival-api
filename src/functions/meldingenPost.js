@@ -65,7 +65,7 @@ app.http('meldingenPost', {
       typeof body.beschrijving === 'string' && body.beschrijving.trim() !== ''
         ? body.beschrijving
         : null;
-    // Afronden op 6 decimalen, net als DECIMAL(9,6) in de database.
+    // Afronden op 6 decimalen
     const lat = isLeeg(body.lat) ? null : Number(body.lat.toFixed(6));
     const lon = isLeeg(body.lon) ? null : Number(body.lon.toFixed(6));
 
