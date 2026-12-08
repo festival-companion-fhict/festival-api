@@ -7,7 +7,7 @@ const { getPool, sql } = require('../db');
 // en stuurt ze in één keer naar POST {SIMULATIE_URL}/pings.
 
 const FESTIVALZATERDAG = '2025-06-28';
-const ZATERDAGNACHT = '2025-06-29'; // sets na middernacht horen nog bij zaterdag
+const ZATERDAGNACHT = '2025-06-29'; 
 const MIN_PINGS = 300;
 const MAX_PINGS = 500;
 const GEWICHT_OPTREDEN = 3;
@@ -117,7 +117,7 @@ app.timer('simulatie', {
         return;
       }
 
-      // Meer zones met een optreden = meer mensen, met wat ruis.
+      // Meer pings als er meer zones met optreden zijn
       const actief = zones.filter((z) => z.optreden === 1);
       const ruis = Math.round(willekeurig(-20, 20));
       const totaal = Math.min(
@@ -136,7 +136,7 @@ app.timer('simulatie', {
         for (let n = 0; n < verdeling[i]; n++) pings.push(puntInZone(zone));
       });
       for (let n = 0; n < buiten; n++) pings.push(puntBuitenZones(zones));
-
+//status 200, tekst: "OK"
       const antwoord = await fetch(`${basisUrl.replace(/\/+$/, '')}/pings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
